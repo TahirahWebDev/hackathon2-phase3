@@ -1,6 +1,10 @@
 from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional
 from datetime import datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .user import User  # Only import for type checking
 
 
 class Todo(SQLModel, table=True):
@@ -12,5 +16,5 @@ class Todo(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow, nullable=False)
     updated_at: datetime = Field(default_factory=datetime.utcnow, nullable=False)
 
-    # Relationship to user
-    user: "User" = Relationship(back_populates="todos")
+    # Relationship to user - using string reference to avoid circular import
+    user: "User" = Relationship(back_populates="todos", sa_relationship_kwargs={"lazy": "select"})

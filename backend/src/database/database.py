@@ -11,7 +11,7 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 
 # Create the engine
 engine = create_engine(
-    DATABASE_URL, 
+    DATABASE_URL,
     pool_recycle=300,   # Refreshes the connection every 5 minutes
     pool_pre_ping=True,  # Checks if the connection is alive before using it
     echo=True
@@ -20,6 +20,15 @@ engine = create_engine(
 
 def create_db_and_tables():
     """Create database tables for all models."""
+    # First, let's drop all tables to ensure clean state
+    # This is only for development - don't use in production
+    from sqlalchemy import inspect
+    insp = inspect(engine)
+    table_names = insp.get_table_names()
+    if table_names:
+        SQLModel.metadata.drop_all(engine)
+
+    # Now create all tables
     SQLModel.metadata.create_all(engine)
 
 

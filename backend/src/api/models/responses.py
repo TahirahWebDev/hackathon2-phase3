@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
+import uuid
 
 
 class TokenResponse(BaseModel):
@@ -10,17 +11,17 @@ class TokenResponse(BaseModel):
 
 
 class TodoResponse(BaseModel):
-    id: int
+    id: str  # Changed from int to str to handle UUID
     title: str
     description: Optional[str]
     completed: bool
-    user_id: int
+    user_id: str  # Changed from int to str to handle UUID
     created_at: datetime
     updated_at: datetime
 
 
 class UserResponse(BaseModel):
-    id: int
+    id: str  # Changed from int to str to handle UUID
     email: str
     created_at: datetime
     updated_at: datetime

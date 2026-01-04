@@ -58,13 +58,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const signup = async (email: string, password: string): Promise<User> => {
     try {
-      const response = await api.signup(email, password);
-      
-      // For signup, we might want to automatically sign in the user
-      // Or redirect to signin page
-      setUser(response);
-      
-      return response;
+      // Signup returns user data but not token, so we need to sign in after signup
+      await api.signup(email, password);
+
+      // Automatically sign in the user after signup
+      const signinResponse = await signin(email, password);
+
+      return signinResponse.user;
     } catch (error) {
       console.error('Signup error:', error);
       throw error;

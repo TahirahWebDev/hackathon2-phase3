@@ -17,14 +17,14 @@
   the iteration process.
 -->
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
+**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
 **Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-**Project Type**: [single/web/mobile - determines source structure]  
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]  
+**Project Type**: [single/web/mobile - determines source structure]
+**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
+**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
 **Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
 
 ## Constitution Check
@@ -33,9 +33,11 @@
 
 - [ ] Spec-Driven Development: Confirm all work is based on approved specification
 - [ ] Agent-Centric Development: Verify implementation will be done by AI agent without human coding
-- [ ] Technology Stack Compliance: Confirm tech stack aligns with constitution (Phase I: console only; Phase II: Python REST API, Neon Serverless PostgreSQL, SQLModel, Next.js, Better Auth; Phase III+: AI/agents allowed)
+- [ ] Technology Stack Compliance: Confirm tech stack aligns with constitution (Phase I: console only; Phase II: Python REST API, Neon Serverless PostgreSQL, SQLModel, Next.js, Better Auth; Phase III: AI Logic: OpenAI Agents SDK, Conversational Interface: Stateless chat API, Tooling: Model Context Protocol (MCP), MCP Server: Official MCP SDK, Architecture: Agent-driven task management, State Management: Persist conversation and task state in database)
 - [ ] Quality Assurance Standards: Verify testing approach meets constitutional requirements
 - [ ] Phase Governance: Ensure no future-phase features leak into current phase
+- [ ] MCP Compliance: Verify AI agents interact only via MCP tools (Phase III+)
+- [ ] State Management: Confirm conversation and task state persistence in database (Phase III+)
 
 ## Project Structure
 

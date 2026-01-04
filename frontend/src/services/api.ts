@@ -31,7 +31,7 @@ class ApiService {
 
   constructor() {
     this.api = axios.create({
-      baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001/api',
+      baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api',
       headers: {
         'Content-Type': 'application/json',
       },
@@ -67,7 +67,8 @@ class ApiService {
   }
 
   async signup(email: string, password: string): Promise<User> {
-    const response = await this.api.post('/auth/signup', { email, password });
+    const name = email.split('@')[0]; // Use email prefix as name
+    const response = await this.api.post('/auth/signup', { email, password, name });
     return response.data;
   }
 

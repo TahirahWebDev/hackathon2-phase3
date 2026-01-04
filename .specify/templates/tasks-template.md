@@ -31,25 +31,28 @@ Before task execution, ensure each task:
 
 - [ ] Aligns with Spec-Driven Development: Each task is traceable to approved specification
 - [ ] Follows Agent-Centric Development: Tasks must be implementable by AI agents without human coding
-- [ ] Uses Required Technology Stack: Phase I: console only; Phase II: Python REST API, Neon Serverless PostgreSQL, SQLModel, Next.js, Better Auth; Phase III+: AI/agents allowed
+- [ ] Uses Required Technology Stack: Phase I: console only; Phase II: Python REST API, Neon Serverless PostgreSQL, SQLModel, Next.js, Better Auth; Phase III: AI Logic: OpenAI Agents SDK, Conversational Interface: Stateless chat API, Tooling: Model Context Protocol (MCP), MCP Server: Official MCP SDK, Architecture: Agent-driven task management, State Management: Persist conversation and task state in database
 - [ ] Maintains Phase Governance: No future-phase features included in current phase tasks
 - [ ] Meets Quality Assurance Standards: Testing and validation requirements included
+- [ ] MCP Compliance: AI agents interact only via MCP tools (Phase III+)
+- [ ] State Management: Conversation and task state persistence in database (Phase III+)
+- [ ] Phase III Rules: No autonomous background agents, no multi-agent orchestration beyond documented scope
 
-<!-- 
+<!--
   ============================================================================
   IMPORTANT: The tasks below are SAMPLE TASKS for illustration purposes only.
-  
+
   The /sp.tasks command MUST replace these with actual tasks based on:
   - User stories from spec.md (with their priorities P1, P2, P3...)
   - Feature requirements from plan.md
   - Entities from data-model.md
   - Endpoints from contracts/
-  
+
   Tasks MUST be organized by user story so each story can be:
   - Implemented independently
   - Tested independently
   - Delivered as an MVP increment
-  
+
   DO NOT keep these sample tasks in the generated tasks.md file.
   ============================================================================
 -->

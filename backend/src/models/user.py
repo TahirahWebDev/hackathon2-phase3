@@ -1,20 +1,21 @@
 from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List
+from typing import Optional, TYPE_CHECKING
+import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from .base import BaseSQLModel
 
 if TYPE_CHECKING:
-    from .todo import Todo  # Only import for type checking
+    from .conversation import Conversation
+    from .todo import Todo
 
 
-class User(SQLModel, table=True):
-    __tablename__ = "user"  # Explicitly set table name to match DB
+class User(BaseSQLModel, table=True):
+    __tablename__ = "users"
 
-    id: Optional[int] = Field(default=None, primary_key=True)
-    email: str = Field(unique=True, nullable=False, max_length=255)
-    hashed_password: str = Field(nullable=False, max_length=255)
-    created_at: datetime = Field(default_factory=datetime.utcnow, nullable=False)
-    updated_at: datetime = Field(default_factory=datetime.utcnow, nullable=False)
+    email: str = Field(unique=True, nullable=False)
+    hashed_password: str = Field(nullable=False)
+    name: str = Field(nullable=False)
 
-    # Relationship to todos - using string reference to avoid circular import
-    todos: List["Todo"] = Relationship(back_populates="user", sa_relationship_kwargs={"lazy": "select"})
+    # Relationships
+    todos: list["Todo"] = Relationship(back_populates="user")
+    conversations: list["Conversation"] = Relationship(back_populates="user")

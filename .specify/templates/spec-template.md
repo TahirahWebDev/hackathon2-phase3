@@ -1,8 +1,8 @@
 # Feature Specification: [FEATURE NAME]
 
-**Feature Branch**: `[###-feature-name]`  
-**Created**: [DATE]  
-**Status**: Draft  
+**Feature Branch**: `[###-feature-name]`
+**Created**: [DATE]
+**Status**: Draft
 **Input**: User description: "$ARGUMENTS"
 
 ## User Scenarios & Testing *(mandatory)*
@@ -11,7 +11,7 @@
   IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
   Each user story/journey must be INDEPENDENTLY TESTABLE - meaning if you implement just ONE of them,
   you should still have a viable MVP (Minimum Viable Product) that delivers value.
-  
+
   Assign priorities (P1, P2, P3, etc.) to each story, where P1 is the most critical.
   Think of each story as a standalone slice of functionality that can be:
   - Developed independently
@@ -84,7 +84,8 @@
   CONSTITUTIONAL COMPLIANCE: All requirements must align with the project constitution:
   - Phase I: In-memory console application only
   - Phase II: Python REST API, Neon Serverless PostgreSQL, SQLModel, Next.js, Better Auth (signup/signin)
-  - Phase III+: Advanced cloud infrastructure, agents, AI allowed
+  - Phase III: AI Logic: OpenAI Agents SDK, Conversational Interface: Stateless chat API, Tooling: Model Context Protocol (MCP), MCP Server: Official MCP SDK, Architecture: Agent-driven task management, State Management: Persist conversation and task state in database
+  - Rules: AI agents may ONLY interact via MCP tools, MCP tools must be stateless, conversation context must be persisted, no autonomous background agents, no multi-agent orchestration beyond documented scope
   - No future-phase features may be included
   - Agent-centric development: requirements must be implementable without human coding
 -->
@@ -92,7 +93,7 @@
 ### Functional Requirements
 
 - **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
-- **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]  
+- **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]
 - **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
 - **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
 - **FR-005**: System MUST [behavior, e.g., "log all security events"]

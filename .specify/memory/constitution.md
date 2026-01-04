@@ -1,7 +1,7 @@
 <!-- SYNC IMPACT REPORT:
-Version change: 1.0.0 → 1.1.0
-Modified principles: IV. Technology Stack Compliance (major update to reflect Phase II requirements)
-Added sections: Phase-Specific Technology Matrix
+Version change: 1.1.0 → 1.2.0
+Modified principles: IV. Technology Stack Compliance (update to include Phase III AI and MCP requirements), III. Phase Governance (added Phase III specific rules)
+Added sections: Phase III: AI-Enhanced Agent System, Phase III Rules: AI and MCP Usage Authorization
 Removed sections: N/A
 Templates requiring updates:
 - .specify/templates/plan-template.md ✅ updated
@@ -25,7 +25,7 @@ Human intervention in coding is prohibited except for specification creation and
 Features belonging to future phases must never leak into earlier phases. Each phase must be completed fully before work begins on subsequent phases. This ensures proper milestone achievement, allows for proper testing and validation at each phase, and maintains project timeline integrity. Phase boundaries are strictly enforced to prevent complexity from accumulating prematurely.
 
 ### IV. Technology Stack Compliance
-Backend development must use Python with FastAPI framework. Frontend development must use Next.js. Database interactions must use SQLModel with Neon DB as the database provider. All development must incorporate MCP (Model Context Protocol) for AI integration. Deviations from this stack require explicit constitutional amendment and justification.
+Backend development must use Python with FastAPI framework. Frontend development must use Next.js. Database interactions must use SQLModel with Neon DB as the database provider. All development must incorporate MCP (Model Context Protocol) for AI integration. For Phase III and beyond, OpenAI Agents SDK must be used for AI logic and stateless chat API for conversational interfaces. Deviations from this stack require explicit constitutional amendment and justification.
 
 ### V. Quality Assurance Standards
 All code must pass automated testing before acceptance. Unit tests, integration tests, and end-to-end tests must be implemented as specified in task requirements. Code coverage minimums will be defined in each phase specification. Performance benchmarks must be met before phase completion. Security scanning and dependency audits are mandatory for all releases.
@@ -52,14 +52,24 @@ All specifications, tasks, and implementations must maintain clear traceability 
 - Authentication: Better Auth (signup/signin)
 - AI/Agent Frameworks: Not allowed until later phases
 
-### Phase III and Later: Advanced Implementation
-- Architecture: Advanced cloud infrastructure with agents and AI
-- Backend: Python REST API (enhanced)
-- Database: Neon Serverless PostgreSQL (with advanced features)
-- ORM/Data layer: SQLModel or equivalent (enhanced)
-- Frontend: Next.js (with advanced AI features)
-- Authentication: Better Auth (with advanced features)
-- AI/Agent Frameworks: Allowed and encouraged
+### Phase III: AI-Enhanced Agent System
+- AI Logic: OpenAI Agents SDK for intelligent task processing
+- Conversational Interface: Stateless chat API for real-time interactions
+- Tooling: Model Context Protocol (MCP) for AI integration
+- MCP Server: Official MCP SDK for standardized tool communication
+- Architecture: Agent-driven task management system
+- State Management: Persist conversation and task state in database
+- MCP tools must be stateless and rely on database persistence
+- Phase II authentication, frontend, and database remain unchanged
+
+### Phase III Rules: AI and MCP Usage Authorization
+- AI agents may ONLY interact with the system via MCP tools
+- MCP tools must not store in-memory state
+- Conversation context must be persisted and retrievable
+- Phase II authentication, frontend, and database remain unchanged
+- No autonomous background agents
+- No multi-agent orchestration beyond documented scope
+- This amendment authorizes AI and MCP usage starting Phase III only
 
 ## Technology Constraints
 
@@ -73,4 +83,4 @@ Specifications must be formally approved before any implementation work begins. 
 
 Phase I through Phase V must be completed sequentially with no feature creep between phases. Each phase must achieve full completion and validation before advancing to the next phase. Features planned for future phases must not influence architecture or implementation decisions in current phases. Authentication is allowed starting Phase II only. Web frontend is allowed starting Phase II only. Neon PostgreSQL is allowed starting Phase II only. AI or agent frameworks are prohibited until later phases. Phase completion requires meeting all acceptance criteria defined in the respective phase specifications. Rollback procedures must be defined for each phase transition.
 
-**Version**: 1.1.0 | **Ratified**: 2025-01-01 | **Last Amended**: 2025-12-26
+**Version**: 1.2.0 | **Ratified**: 2025-01-01 | **Last Amended**: 2026-01-02

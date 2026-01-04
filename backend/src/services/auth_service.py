@@ -19,9 +19,11 @@ pwd_context = CryptContext(
 )
 
 # JWT settings
-SECRET_KEY = os.getenv("SECRET_KEY", "your-secret-key-change-in-production")
-ALGORITHM = os.getenv("ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+from ..config import get_settings
+settings = get_settings()
+SECRET_KEY = settings.secret_key
+ALGORITHM = settings.algorithm
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
 
 class AuthException(Exception):
@@ -30,7 +32,7 @@ class AuthException(Exception):
 
 
 class AuthService:
-    ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+    ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
     @staticmethod
     def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -88,7 +90,12 @@ class AuthService:
         if expires_delta:
             expire = datetime.utcnow() + expires_delta
         else:
-            expire = datetime.utcnow() + timedelta(minutes=15)
+            expire = datetime.utcnow() + timedelta(minutes=AuthService.ACCESS_TOKEN_EXPIRE_MINUTES)
         to_encode.update({"exp": expire})
+
+        # Ensure the user ID is stored as 'user_id' in the token for compatibility with other endpoints
+        if "sub" in to_encode and "user_id" not in to_encode:
+            to_encode["user_id"] = str(to_encode["sub"])  # Convert to string for JWT storage
+
         encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
         return encoded_jwt

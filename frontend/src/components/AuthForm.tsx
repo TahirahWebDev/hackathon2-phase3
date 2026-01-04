@@ -30,7 +30,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ isSignup = false }) => {
       }
 
       try {
-        await signup(email, password);
+        await signup(email.trim(), password);
         router.push('/signin');
       } catch (err) {
         setError('Signup failed. Email may already be in use.');
@@ -39,7 +39,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ isSignup = false }) => {
       }
     } else {
       try {
-        await signin(email, password);
+        await signin(email.trim(), password);
         router.push('/dashboard');
       } catch (err) {
         setError('Invalid email or password. Please try again.');

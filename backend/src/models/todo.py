@@ -1,20 +1,30 @@
 from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
+import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from .base import BaseSQLModel
+from pydantic import field_serializer
 
 if TYPE_CHECKING:
-    from .user import User  # Only import for type checking
+    from .user import User
 
 
-class Todo(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
-    title: str = Field(nullable=False, max_length=255)
+class Todo(BaseSQLModel, table=True):
+    __tablename__ = "todos"
+
+    title: str = Field(nullable=False)
     description: Optional[str] = Field(default=None)
+    due_date: Optional[datetime] = Field(default=None)
     completed: bool = Field(default=False)
-    user_id: int = Field(foreign_key="user.id", nullable=False)
-    created_at: datetime = Field(default_factory=datetime.utcnow, nullable=False)
-    updated_at: datetime = Field(default_factory=datetime.utcnow, nullable=False)
+    user_id: uuid.UUID = Field(foreign_key="users.id", nullable=False)
 
-    # Relationship to user - using string reference to avoid circular import
-    user: "User" = Relationship(back_populates="todos", sa_relationship_kwargs={"lazy": "select"})
+    # Relationships
+    user: "User" = Relationship(back_populates="todos")
+
+    @field_serializer("id")
+    def serialize_id(self, id: uuid.UUID) -> str:
+        return str(id)
+
+    @field_serializer("user_id")
+    def serialize_user_id(self, user_id: uuid.UUID) -> str:
+        return str(user_id)

@@ -8,7 +8,7 @@ class UserService:
     """Service class for user operations"""
 
     @staticmethod
-    def create_user(session: Session, email: str, password: str) -> User:
+    def create_user(session: Session, email: str, password: str, name: Optional[str] = None) -> User:
         """Create a new user with hashed password."""
         try:
             # Check if user already exists
@@ -22,7 +22,8 @@ class UserService:
             # Create the new user
             user = User(
                 email=email,
-                hashed_password=hashed_password
+                hashed_password=hashed_password,
+                name=name or email.split("@")[0]  # Use email prefix as name if not provided
             )
 
             # Add to session and commit

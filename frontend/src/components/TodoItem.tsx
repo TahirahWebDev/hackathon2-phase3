@@ -4,9 +4,9 @@ import { Edit3, Trash2, Check, X, Calendar, Clock } from 'lucide-react'; // npm 
 
 interface TodoItemProps {
   todo: Todo;
-  onUpdate: (id: number, updates: Partial<Todo>) => void;
-  onDelete: (id: number) => void;
-  onToggleComplete: (id: number) => void;
+  onUpdate: (id: string, updates: Partial<Todo>) => void;
+  onDelete: (id: string) => void;
+  onToggleComplete: (id: string) => void;
 }
 
 const TodoItem: React.FC<TodoItemProps> = ({ todo, onUpdate, onDelete, onToggleComplete }) => {
@@ -30,8 +30,8 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onUpdate, onDelete, onToggleC
       todo.completed ? 'opacity-80' : 'opacity-100'
     }`}>
       <div className={`p-5 rounded-2xl border transition-all duration-300 ${
-        todo.completed 
-          ? 'bg-gray-50/80 border-gray-200' 
+        todo.completed
+          ? 'bg-gray-50/80 border-gray-200'
           : 'bg-white shadow-lg hover:shadow-xl border-indigo-50'
       }`}>
         <div className="flex items-start justify-between">
@@ -41,8 +41,8 @@ const TodoItem: React.FC<TodoItemProps> = ({ todo, onUpdate, onDelete, onToggleC
               <button
                 onClick={() => onToggleComplete(todo.id)}
                 className={`h-6 w-6 rounded-full border-2 flex items-center justify-center transition-all duration-200 ${
-                  todo.completed 
-                    ? 'bg-green-500 border-green-500 text-white' 
+                  todo.completed
+                    ? 'bg-green-500 border-green-500 text-white'
                     : 'bg-white border-gray-300 hover:border-indigo-500'
                 }`}
               >

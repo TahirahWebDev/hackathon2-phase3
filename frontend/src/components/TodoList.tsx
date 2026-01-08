@@ -5,9 +5,9 @@ import { ClipboardList, Sparkles } from 'lucide-react'; // npm install lucide-re
 
 interface TodoListProps {
   todos: Todo[];
-  onUpdateTodo: (id: number, updates: Partial<Todo>) => void;
-  onDeleteTodo: (id: number) => void;
-  onToggleComplete: (id: number) => void;
+  onUpdateTodo: (id: string, updates: Partial<Todo>) => void;
+  onDeleteTodo: (id: string) => void;
+  onToggleComplete: (id: string) => void;
 }
 
 const TodoList: React.FC<TodoListProps> = ({ todos, onUpdateTodo, onDeleteTodo, onToggleComplete }) => {

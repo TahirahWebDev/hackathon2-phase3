@@ -41,7 +41,7 @@ const Dashboard = () => {
     }
   };
 
-  const handleUpdateTodo = async (id: number, updates: Partial<Todo>) => {
+  const handleUpdateTodo = async (id: string, updates: Partial<Todo>) => {
     try {
       const updated = await api.updateTodo(id, updates);
       setTodos(todos.map((t) => (t.id === id ? updated : t)));
@@ -50,7 +50,7 @@ const Dashboard = () => {
     }
   };
 
-  const handleDeleteTodo = async (id: number) => {
+  const handleDeleteTodo = async (id: string) => {
     try {
       await api.deleteTodo(id);
       setTodos(todos.filter((t) => t.id !== id));
@@ -59,7 +59,7 @@ const Dashboard = () => {
     }
   };
 
-  const handleToggleComplete = async (id: number) => {
+  const handleToggleComplete = async (id: string) => {
     try {
       const updated = await api.toggleTodoCompletion(id);
       setTodos(todos.map((t) => (t.id === id ? updated : t)));
@@ -92,7 +92,7 @@ const Dashboard = () => {
                 <span className="text-[10px] font-bold text-indigo-500 uppercase tracking-tighter">Workspace</span>
               </div>
             </div>
-            
+
             <div className="flex items-center space-x-6">
               <div className="hidden md:flex items-center space-x-3 px-4 py-2 bg-slate-50 border border-slate-100 rounded-2xl">
                 <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
@@ -121,7 +121,7 @@ const Dashboard = () => {
       {/* Content Area */}
       <main className="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          
+
           {/* Left Column: Stats & Form */}
           <div className="lg:col-span-5 space-y-8">
             <div className="bg-gradient-to-br from-indigo-600 to-purple-700 p-8 rounded-[2rem] text-white shadow-2xl shadow-indigo-200 relative overflow-hidden">
@@ -129,8 +129,8 @@ const Dashboard = () => {
                <h1 className="text-3xl font-black tracking-tight">Daily Progress</h1>
                <p className="mt-2 text-indigo-100 font-medium opacity-80">You have {todos.filter(t => !t.completed).length} tasks remaining today.</p>
                <div className="mt-6 h-2 w-full bg-white/20 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-white transition-all duration-1000" 
+                  <div
+                    className="h-full bg-white transition-all duration-1000"
                     style={{ width: `${todos.length > 0 ? (todos.filter(t => t.completed).length / todos.length) * 100 : 0}%` }}
                   ></div>
                </div>
@@ -149,7 +149,7 @@ const Dashboard = () => {
                 {todos.length} Total
               </span>
             </div>
-            
+
             <div className="space-y-4">
               <TodoList
                 todos={todos}

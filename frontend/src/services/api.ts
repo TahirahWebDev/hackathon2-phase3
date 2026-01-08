@@ -3,17 +3,17 @@ import axios, { type AxiosInstance } from 'axios';
 
 // Interfaces are already exported here, no need to export them at the bottom
 export interface Todo {
-  id: number;
+  id: string; // Changed from number to string to match UUID
   title: string;
   description: string;
   completed: boolean;
-  user_id: number;
+  user_id: string; // Changed from number to string to match UUID
   created_at: string;
   updated_at: string;
 }
 
 export interface User {
-  id: number;
+  id: string; // Changed from number to string to match UUID
   email: string;
   created_at: string;
   updated_at: string;
@@ -80,7 +80,7 @@ class ApiService {
   }
 
   async signout(): Promise<void> {
-    // Some backends don't have a signout endpoint if using stateless JWT, 
+    // Some backends don't have a signout endpoint if using stateless JWT,
     // but keeping it as per your original structure.
     try {
       await this.api.post('/auth/signout');
@@ -99,21 +99,21 @@ class ApiService {
     return response.data;
   }
 
-  async updateTodo(id: number, updates: Partial<Todo>): Promise<Todo> {
+  async updateTodo(id: string, updates: Partial<Todo>): Promise<Todo> {
     const response = await this.api.put(`/todos/${id}`, updates);
     return response.data;
   }
 
-  async toggleTodoCompletion(id: number): Promise<Todo> {
+  async toggleTodoCompletion(id: string): Promise<Todo> {
     const response = await this.api.patch(`/todos/${id}/toggle`);
     return response.data;
   }
 
-  async deleteTodo(id: number): Promise<void> {
+  async deleteTodo(id: string): Promise<void> {
     await this.api.delete(`/todos/${id}`);
   }
 }
 
-// Fixed: Export only the default instance. 
+// Fixed: Export only the default instance.
 // The interfaces are already exported individually above.
 export default new ApiService();

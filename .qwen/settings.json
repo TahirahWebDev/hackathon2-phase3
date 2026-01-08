@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "@upstach/context7-mcp",
+      "args": []
+    }
+  },
+  "$version": 2
+}

@@ -1,10 +1,10 @@
 from fastapi import FastAPI
-from src.api.chat_endpoint import router as chat_router
-from src.api.auth import router as auth_router
+from .api.chat_endpoint import router as chat_router
+from .api.auth import router as auth_router
 import uvicorn
-from src.logging_config import setup_logging
-from src.config import get_settings
-from src.database import create_db_and_tables
+from .logging_config import setup_logging
+from .config import get_settings
+from .database import create_db_and_tables
 
 # Setup logging
 setup_logging()
@@ -18,6 +18,15 @@ app = FastAPI(
     version=settings.app_version
 )
 
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # Initialize database tables on startup
 @app.on_event("startup")
 def on_startup():
@@ -29,7 +38,7 @@ app.include_router(auth_router, prefix="/api/v1", tags=["auth"])
 
 @app.get("/")
 def read_root():
-    from src.logging_config import get_logger
+    from .logging_config import get_logger
     logger = get_logger(__name__)
     logger.info("Application root endpoint accessed")
     return {"message": settings.app_name}

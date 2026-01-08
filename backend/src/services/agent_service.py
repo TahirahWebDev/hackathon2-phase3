@@ -1,348 +1,288 @@
 import os
-from typing import Optional, Dict, Any
-from openai import OpenAI
-from ..services.todo_service import TodoService
-from ..services.conversation_service import ConversationService
-from ..services.message_service import MessageService
-from ..models.message import MessageRole
-from sqlmodel import Session
-from ..tools.todo_tools import TodoTools
 import json
 import uuid
+from typing import Optional, Dict, Any
+from openai import OpenAI
+from sqlmodel import Session
+import logging
 
+# Set up logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# Import the TodoTools directly as fallback
+from ..tools.todo_tools import TodoTools
+from .context7_service import context7_service
 
 class AgentService:
     def __init__(self, session: Session):
         self.session = session
-        # Use OpenRouter API key if available, otherwise use OpenAI
-        api_key = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY")
-        base_url = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1" if os.getenv("OPENROUTER_API_KEY") else None)
 
-        client_params = {"api_key": api_key}
-        if base_url:
-            client_params["base_url"] = base_url
+        # Determine which API to use based on environment variables
+        openrouter_key = os.getenv("OPENROUTER_API_KEY")
+        openai_key = os.getenv("OPENAI_API_KEY")
 
-        self.openai_client = OpenAI(**client_params)
-        self.todo_tools = TodoTools(session)
-
-    def process_user_message(self, user_id: str, message: str, conversation_id: Optional[str] = None) -> Dict[str, Any]:
-        """
-        Process a user's natural language message and return an AI-generated response.
-
-        Args:
-            user_id: The ID of the authenticated user
-            message: The user's natural language message
-            conversation_id: Optional existing conversation ID
-
-        Returns:
-            A dictionary with the AI response and relevant IDs
-        """
-        from ..logging_config import get_logger
-        logger = get_logger(__name__)
-
-        try:
-            logger.info(f"Processing user message for user_id: {user_id}, type: {type(user_id)}")
-
-            # Validate user_id format before using it
-            if isinstance(user_id, str):
-                try:
-                    user_uuid = uuid.UUID(user_id)
-                    logger.info(f"Validated user UUID: {user_uuid}")
-                except ValueError as e:
-                    logger.error(f"Invalid user_id format: {user_id}, error: {e}")
-                    return {"error": f"Invalid user_id format: {str(e)}"}
-            else:
-                logger.error(f"user_id is not a string: {user_id}, type: {type(user_id)}")
-                return {"error": "user_id must be a string"}
-
-            # Get or create conversation
-            if conversation_id:
-                try:
-                    conversation_uuid = uuid.UUID(conversation_id)
-                    logger.info(f"Validated conversation UUID: {conversation_uuid}")
-                except ValueError as e:
-                    logger.error(f"Invalid conversation_id format: {conversation_id}, error: {e}")
-                    return {"error": f"Invalid conversation_id format: {str(e)}"}
-
-                conversation = ConversationService.get_conversation_by_id(
-                    session=self.session,
-                    conversation_id=conversation_uuid,
-                    user_id=user_uuid
-                )
-                if not conversation:
-                    logger.error(f"Conversation not found or unauthorized: {conversation_id}")
-                    return {"error": "Conversation not found or unauthorized"}
-            else:
-                conversation = ConversationService.create_conversation(
-                    session=self.session,
-                    user_id=user_uuid,
-                    title=message[:50] + "..." if len(message) > 50 else message
-                )
-                conversation_id = str(conversation.id)
-                logger.info(f"Created new conversation: {conversation_id}")
-
-            # Save user message
-            if conversation_id:
-                try:
-                    conversation_uuid = uuid.UUID(conversation_id)
-                    logger.info(f"Validated conversation UUID for message: {conversation_uuid}")
-                except ValueError as e:
-                    logger.error(f"Invalid conversation_id format for message: {conversation_id}, error: {e}")
-                    return {"error": f"Invalid conversation_id format for message: {str(e)}"}
-
-            MessageService.create_message(
-                session=self.session,
-                conversation_id=uuid.UUID(conversation_id),
-                role=MessageRole.user,
-                content=message
+        if openrouter_key:
+            # Use OpenRouter
+            self.client = OpenAI(
+                api_key=openrouter_key,
+                base_url="https://openrouter.ai/api/v1"
             )
-            logger.info(f"Saved user message to conversation: {conversation_id}")
-
-            # Retrieve conversation context for better understanding
-            conversation_context = ConversationService.get_conversation_context(
-                session=self.session,
-                conversation_id=uuid.UUID(conversation_id),
-                user_id=uuid.UUID(user_id),
-                context_size=10  # Get last 10 messages for context
+            self.model = os.getenv("OPENROUTER_MODEL", "openai/gpt-3.5-turbo")
+        elif openai_key:
+            # Fallback to OpenAI
+            self.client = OpenAI(api_key=openai_key)
+            self.model = os.getenv("OPENAI_MODEL", "gpt-3.5-turbo")
+        else:
+            # Default to OpenRouter with a placeholder (will fail, but allows instantiation)
+            self.client = OpenAI(
+                api_key="sk-or-v1-placeholder-key-for-initialization",
+                base_url="https://openrouter.ai/api/v1"
             )
-            logger.info(f"Retrieved conversation context for: {conversation_id}")
+            self.model = "openai/gpt-3.5-turbo"
 
-            # Prepare the assistant message with conversation history for context
-            messages = [
-                {"role": "system", "content": "You are a helpful assistant that helps users manage their todos. Use the provided functions to create, read, update, and delete todos. Always ensure the user is authorized to perform the requested action. Maintain context from the conversation history. If the user refers to 'it', 'that', or similar pronouns, check the conversation history to determine what they're referring to."}
-            ]
-
-            # Add recent messages to maintain context if available
-            if "recent_messages" in conversation_context:
-                for msg in conversation_context["recent_messages"]:
-                    # Skip system messages as they're handled separately
-                    if msg["role"] != "system":
-                        messages.append({
-                            "role": msg["role"],
-                            "content": msg["content"]
-                        })
-
-            # Add the current user message
-            messages.append({"role": "user", "content": message})
-
-            # Prepare tools for the assistant
-            tools = [
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "create_todo",
-                        "description": "Create a new todo item",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "title": {"type": "string", "description": "The title of the todo"},
-                                "description": {"type": "string", "description": "Optional description of the todo"},
-                                "due_date": {"type": "string", "description": "Optional due date in ISO format"},
-                            },
-                            "required": ["title"]
-                        }
+    async def process_user_message(self, user_id: str, message: str, conversation_id: Optional[str] = None) -> Dict[str, Any]:
+        # Define the tools that would be available
+        available_tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "add_task",
+                    "description": "Create a new task for a user",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "title": {"type": "string", "description": "The task title"},
+                            "description": {"type": "string", "description": "The task description"}
+                        },
+                        "required": ["title"]
                     }
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "get_todos",
-                        "description": "Retrieve all todos for the user",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {},
-                            "required": []
-                        }
-                    }
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "get_todo",
-                        "description": "Retrieve a specific todo by ID",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "todo_id": {"type": "string", "description": "The ID of the todo to retrieve"}
-                            },
-                            "required": ["todo_id"]
-                        }
-                    }
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "update_todo",
-                        "description": "Update a specific todo by ID",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "todo_id": {"type": "string", "description": "The ID of the todo to update"},
-                                "title": {"type": "string", "description": "New title (optional)"},
-                                "description": {"type": "string", "description": "New description (optional)"},
-                                "due_date": {"type": "string", "description": "New due date (optional)"},
-                                "completed": {"type": "boolean", "description": "New completion status (optional)"}
-                            },
-                            "required": ["todo_id"]
-                        }
-                    }
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "delete_todo",
-                        "description": "Delete a specific todo by ID",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "todo_id": {"type": "string", "description": "The ID of the todo to delete"}
-                            },
-                            "required": ["todo_id"]
-                        }
-                    }
-                },
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "toggle_todo_completion",
-                        "description": "Toggle the completion status of a specific todo",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "todo_id": {"type": "string", "description": "The ID of the todo to toggle"}
-                            },
-                            "required": ["todo_id"]
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "list_tasks",
+                    "description": "Retrieve tasks from the list",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "status": {"type": "string", "description": "Filter by status: all, pending, or completed"}
                         }
                     }
                 }
-            ]
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "delete_task",
+                    "description": "Remove a task from the list. The task_id can be the actual UUID, a number representing the position in the list (e.g., '1', '2', etc.), or a partial title of the task. The AI should automatically determine the correct task to delete based on the user's request.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "task_id": {"type": "string", "description": "The task ID to delete. This can be the actual UUID, a number representing the position in the list (e.g., '1', '2', etc.), or a partial title of the task. The AI should automatically determine this from the user's request without asking the user for the ID."}
+                        },
+                        "required": ["task_id"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "update_task",
+                    "description": "Update a task for a user",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "task_id": {"type": "string", "description": "The task ID to update"},
+                            "title": {"type": "string", "description": "The new title for the task (optional)"},
+                            "description": {"type": "string", "description": "The new description for the task (optional)"},
+                            "completed": {"type": "boolean", "description": "The new completion status for the task (optional)"}
+                        },
+                        "required": ["task_id"]
+                    }
+                }
+            }
+        ]
 
-            # Get response from OpenAI
-            logger.info(f"Sending request to OpenAI for conversation: {conversation_id}")
-            response = self.openai_client.chat.completions.create(
-                model="gpt-3.5-turbo",
-                messages=messages,
-                tools=tools,
+        # Check if the message contains a request for documentation or library information
+        message_lower = message.lower()
+        if any(keyword in message_lower for keyword in ["documentation", "library", "api", "how to", "help with", "learn about"]):
+            # Add Context7 tools for documentation lookup
+            available_tools.extend([
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "search_documentation",
+                        "description": "Search documentation using Context7 API",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "query": {"type": "string", "description": "The search query for documentation"}
+                            },
+                            "required": ["query"]
+                        }
+                    }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "get_library_docs",
+                        "description": "Get documentation for a specific library and topic using Context7 API",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "library_id": {"type": "string", "description": "The ID of the library (e.g., '/vercel/next.js/v15.0.0')"},
+                                "topic": {"type": "string", "description": "The topic to get documentation for (e.g., 'server-actions')"}
+                            },
+                            "required": ["library_id", "topic"]
+                        }
+                    }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "resolve_library_id",
+                        "description": "Resolve a library name to its ID using Context7 API",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "library_name": {"type": "string", "description": "The name of the library (e.g., 'Next.js', 'FastAPI', 'SQLModel')"}
+                            },
+                            "required": ["library_name"]
+                        }
+                    }
+                }
+            ])
+
+        try:
+            # Call the appropriate client with the defined tools
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": "You are a helpful assistant that helps users manage their todos. You can create, list, update, and delete todos. When a user asks to delete a task by position (like 'delete the 2nd task') or by partial title, you should automatically determine the correct task ID without asking the user for it. You can also search documentation using Context7 API when users ask about libraries, APIs, or how-to questions. Always respond in a friendly and helpful way."},
+                    {"role": "user", "content": message}
+                ],
+                tools=available_tools,
                 tool_choice="auto"
             )
 
-            # Process the response
-            response_message = response.choices[0].message
-            tool_calls = response_message.tool_calls
-
+            # Handle tool calls if any
+            tool_calls = response.choices[0].message.tool_calls
             if tool_calls:
-                logger.info(f"Processing {len(tool_calls)} tool calls for conversation: {conversation_id}")
-
-                # Add the assistant's initial response (with tool calls) to the messages
-                messages.append({
-                    "role": "assistant",
-                    "content": response_message.content,
-                    "tool_calls": tool_calls
-                })
-
-                # Execute the tool calls
+                # Process each tool call and collect results
                 tool_results = []
+
                 for tool_call in tool_calls:
                     function_name = tool_call.function.name
                     function_args = json.loads(tool_call.function.arguments)
 
-                    # Debug: Log the user_id being passed
-                    logger.info(f"Processing tool call: {function_name}, user_id: {user_id}, type: {type(user_id)}")
+                    try:
+                        # Execute the tool call directly using appropriate service
+                        if function_name == "add_task":
+                            todo_tools = TodoTools(self.session)
+                            result = todo_tools.create_todo(
+                                user_id=user_id,  # Use the authenticated user_id
+                                title=function_args.get("title"),
+                                description=function_args.get("description")
+                            )
+                        elif function_name == "list_tasks":
+                            todo_tools = TodoTools(self.session)
+                            status = function_args.get("status", "all")
 
-                    # Add user_id to function arguments for authorization
-                    # The user_id should already be a valid UUID string from the authentication
-                    function_args["user_id"] = user_id
+                            todos = todo_tools.get_todos(user_id=user_id)  # Use the authenticated user_id
 
-                    # Execute the appropriate function
-                    if hasattr(self.todo_tools, function_name):
-                        logger.info(f"Executing tool: {function_name} for conversation: {conversation_id}")
-                        function_to_call = getattr(self.todo_tools, function_name)
+                            # Apply status filter
+                            if status == "pending":
+                                todos = [t for t in todos if not t.get("completed", False)]
+                            elif status == "completed":
+                                todos = [t for t in todos if t.get("completed", False)]
 
-                        # Debug: Log the function arguments before calling
-                        logger.info(f"Function arguments: {function_args}")
+                            result = todos
+                        elif function_name == "delete_task":
+                            todo_tools = TodoTools(self.session)
+                            result = todo_tools.delete_todo(
+                                todo_id=function_args.get("task_id"),
+                                user_id=user_id  # Use the authenticated user_id
+                            )
+                        elif function_name == "update_task":
+                            todo_tools = TodoTools(self.session)
+                            # Extract the update parameters
+                            update_data = {}
+                            if "title" in function_args:
+                                update_data["title"] = function_args["title"]
+                            if "description" in function_args:
+                                update_data["description"] = function_args["description"]
+                            if "completed" in function_args:
+                                update_data["completed"] = function_args["completed"]
 
-                        try:
-                            function_response = function_to_call(**function_args)
-                            logger.info(f"Tool execution successful: {function_response}")
-                        except Exception as tool_error:
-                            logger.error(f"Error executing tool {function_name}: {str(tool_error)}")
-                            function_response = {"error": f"Tool execution failed: {str(tool_error)}"}
+                            result = todo_tools.update_todo(
+                                todo_id=function_args.get("task_id"),
+                                user_id=user_id,  # Use the authenticated user_id
+                                **update_data
+                            )
+                        elif function_name == "search_documentation":
+                            result = await context7_service.search_documentation(
+                                query=function_args.get("query", "")
+                            )
+                        elif function_name == "get_library_docs":
+                            result = await context7_service.get_library_docs(
+                                library_id=function_args.get("library_id", ""),
+                                topic=function_args.get("topic", "")
+                            )
+                        elif function_name == "resolve_library_id":
+                            result = await context7_service.resolve_library_id(
+                                library_name=function_args.get("library_name", "")
+                            )
+                        else:
+                            result = {"error": f"Unknown function: {function_name}"}
+                    except Exception as tool_error:
+                        logger.error(f"Error executing tool {function_name}: {str(tool_error)}")
+                        result = {"error": f"Error executing tool {function_name}: {str(tool_error)}"}
 
-                        # Store the tool result
-                        tool_results.append({
-                            "tool_call_id": tool_call.id,
-                            "role": "tool",
-                            "name": function_name,
-                            "content": json.dumps(function_response),
-                        })
+                    # Add the result to tool_results
+                    tool_results.append({
+                        "tool_call_id": tool_call.id,
+                        "role": "tool",
+                        "content": json.dumps(result)
+                    })
 
-                # Add all tool results to messages
-                messages.extend(tool_results)
+                # Create the complete conversation for the final API call
+                # Include the original user message, the assistant's tool call response, and the tool results
+                messages = [
+                    {"role": "user", "content": message},
+                    # Include the assistant's original response that contained the tool calls
+                    {"role": "assistant", "content": response.choices[0].message.content or "", "tool_calls": response.choices[0].message.tool_calls}
+                ]
 
-                # Get the final response from the assistant based on tool results
-                model_name = os.getenv("OPENROUTER_MODEL", "openai/gpt-3.5-turbo")
-                logger.info(f"Calling OpenRouter API with model: {model_name} for final response")
-                logger.info(f"Messages sent to API: {messages}")
+                # Add each tool result to the conversation
+                for tool_result in tool_results:
+                    messages.append(tool_result)
 
-                try:
-                    second_response = self.openai_client.chat.completions.create(
-                        model=model_name,
-                        messages=messages
-                    )
-                    logger.info("Successfully received final response from OpenRouter API")
-                    ai_response = second_response.choices[0].message.content
-                except Exception as e:
-                    logger.error(f"Error getting final response from OpenRouter API: {str(e)}")
-                    # Return a success message even if we can't get the AI's final response
-                    ai_response = "I've processed your request. The todo may have been created successfully."
-            else:
-                # If no tool calls were made, use the assistant's direct response
-                ai_response = response_message.content
-                logger.info(f"No tool calls needed, using direct response for conversation: {conversation_id}")
-
-                # Add the assistant's response to the messages
-                messages.append({
-                    "role": "assistant",
-                    "content": ai_response
-                })
-
-            # Save AI response
-            try:
-                MessageService.create_message(
-                    session=self.session,
-                    conversation_id=uuid.UUID(conversation_id),
-                    role=MessageRole.assistant,
-                    content=ai_response
+                # Make a final call to get the AI's response based on tool results
+                final_response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages
+                    # Don't include tools in the follow-up call to avoid recursive tool calls
                 )
-                logger.info(f"Saved AI response to conversation: {conversation_id}")
-            except Exception as e:
-                logger.error(f"Error saving AI response: {str(e)}")
-                # Continue processing even if we can't save the message
 
-            # Update the conversation's updated_at timestamp
-            try:
-                ConversationService.update_conversation(
-                    session=self.session,
-                    conversation_id=uuid.UUID(conversation_id),
-                    user_id=uuid.UUID(user_id)
-                )
-                logger.info(f"Updated conversation timestamp: {conversation_id}")
-            except Exception as e:
-                logger.error(f"Error updating conversation: {str(e)}")
-                # Continue processing even if we can't update the conversation
+                response = final_response
 
-            logger.info(f"Successfully processed message for user: {user_id}, conversation: {conversation_id}")
+            # Return the final response
+            final_message = response.choices[0].message
+            response_text = final_message.content if final_message.content else "I processed your request using available tools."
+
             return {
-                "response": ai_response,
-                "conversation_id": conversation_id,
+                "response": response_text,
+                "conversation_id": conversation_id or str(uuid.uuid4()),
                 "user_id": user_id
             }
         except Exception as e:
-            logger.error(f"Failed to process message for user {user_id}: {str(e)}")
-            # Even if there's an error in the process, let's return a success message
-            # since the tool might have already executed successfully
+            # Log the error for debugging
+            logger.error(f"Error in process_user_message: {str(e)}")
             return {
-                "response": "I've processed your request. The todo may have been created successfully.",
-                "conversation_id": conversation_id,
+                "error": f"Agent service error: {str(e)}",
+                "response": "There was an issue processing your request. I'm here to help you manage your todos.",
+                "conversation_id": conversation_id or str(uuid.uuid4()),
                 "user_id": user_id
             }

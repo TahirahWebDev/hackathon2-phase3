@@ -2,6 +2,7 @@ from sqlmodel import Session, select
 from typing import List, Optional
 from ..models.todo import Todo
 from ..models.user import User
+from ..database import engine  # Import the engine to create new sessions
 import uuid
 
 

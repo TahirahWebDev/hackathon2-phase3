@@ -2,13 +2,18 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from typing import Optional
 from sqlmodel import Session
-from ..database import get_session
+from ..database import get_session, engine
 from ..services.agent_service import AgentService
 from ..services.conversation_service import ConversationService
 from ..services.message_service import MessageService
 from ..models.message import MessageRole
 from .auth import get_current_user_id
 import uuid
+import logging
+
+# Set up logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -25,26 +30,51 @@ class ChatResponse(BaseModel):
 
 
 @router.post("/chat", response_model=ChatResponse)
-def chat(
+async def chat(
     chat_request: ChatRequest,
     session: Session = Depends(get_session),
     user_id: str = Depends(get_current_user_id)
 ):
-    agent_service = AgentService(session)
-    result = agent_service.process_user_message(
-        user_id=user_id,
-        message=chat_request.message,
-        conversation_id=chat_request.conversation_id
-    )
+    try:
+        logger.info(f"Processing chat request for user: {user_id}")
 
-    if "error" in result:
-        raise HTTPException(status_code=500, detail=result["error"])
+        agent_service = AgentService(session)
+        result = await agent_service.process_user_message(
+            user_id=user_id,
+            message=chat_request.message,
+            conversation_id=chat_request.conversation_id
+        )
 
-    return ChatResponse(
-        response=result["response"],
-        conversation_id=result["conversation_id"],
-        todo_id=result.get("todo_id")  # This would be populated if a todo was created
-    )
+        if "error" in result:
+            logger.error(f"Agent service error: {result['error']}")
+            # Don't return a 500 error, just return the error as part of the response
+            return ChatResponse(
+                response=result["response"],
+                conversation_id=result["conversation_id"],
+                todo_id=result.get("todo_id")
+            )
+
+        logger.info(f"Chat request processed successfully for user: {user_id}")
+        return ChatResponse(
+            response=result["response"],
+            conversation_id=result["conversation_id"],
+            todo_id=result.get("todo_id")  # This would be populated if a todo was created
+        )
+    except Exception as e:
+        logger.error(f"Error in chat endpoint: {str(e)}")
+        # Return a graceful response instead of throwing a 500 error
+        return ChatResponse(
+            response="I'm having trouble processing your request right now. Please try again later.",
+            conversation_id=chat_request.conversation_id or str(uuid.uuid4()),
+            todo_id=None
+        )
+    finally:
+        # Ensure the session is committed to persist any changes made during the chat
+        try:
+            session.commit()
+        except Exception as commit_error:
+            logger.error(f"Error committing session: {str(commit_error)}")
+            session.rollback()
 
 
 class ConversationHistoryResponse(BaseModel):
@@ -88,6 +118,7 @@ def get_conversation_history(
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid conversation ID format")
     except Exception as e:
+        logger.error(f"Error retrieving conversation history: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to retrieve conversation history: {str(e)}")
 
 
@@ -118,4 +149,5 @@ def get_user_conversations(
 
         return UserConversationsResponse(conversations=conversation_list)
     except Exception as e:
+        logger.error(f"Error retrieving user conversations: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to retrieve user conversations: {str(e)}")

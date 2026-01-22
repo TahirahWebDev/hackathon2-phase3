@@ -14,10 +14,12 @@ const Dashboard = () => {
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !isAuthenticated()) {
-      router.push('/signin');
-    } else if (isAuthenticated()) {
-      fetchTodos();
+    if (!loading) {
+      if (!isAuthenticated()) {
+        router.push('/signin');
+      } else if (isAuthenticated()) {
+        fetchTodos();
+      }
     }
   }, [loading, isAuthenticated, router]);
 

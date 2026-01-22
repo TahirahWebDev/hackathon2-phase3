@@ -27,12 +27,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     // Check if user is already logged in on initial load
     const storedToken = localStorage.getItem('token');
     if (storedToken) {
-      // In a real implementation, we'd verify the token is still valid
-      // For now, we'll just set the token and assume it's valid
+      // Set the token in the API instance
       api.setToken(storedToken);
       setToken(storedToken);
-      // We would typically fetch user details here
-      // setUser(storedUserDetails);
+
+      // Restore user details from localStorage
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        try {
+          const parsedUser = JSON.parse(storedUser);
+          setUser(parsedUser);
+        } catch (error) {
+          console.error('Failed to parse stored user:', error);
+          localStorage.removeItem('user');
+        }
+      }
     }
     setLoading(false);
   }, []);
@@ -41,14 +50,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const response = await api.signin(email, password);
       const { access_token, user } = response;
-      
-      // Store token in local storage
+
+      // Store token and user in local storage
       localStorage.setItem('token', access_token);
-      
+      localStorage.setItem('user', JSON.stringify(user));
+
       // Update state
       setToken(access_token);
       setUser(user);
-      
+
       return response;
     } catch (error) {
       console.error('Signin error:', error);
@@ -74,10 +84,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const signout = async (): Promise<void> => {
     try {
       await api.signout();
-      
-      // Clear token from local storage
+
+      // Clear token and user from local storage
       localStorage.removeItem('token');
-      
+      localStorage.removeItem('user');
+
       // Update state
       setToken(null);
       setUser(null);
@@ -85,6 +96,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       console.error('Signout error:', error);
       // Even if API signout fails, we should clear local state
       localStorage.removeItem('token');
+      localStorage.removeItem('user');
       setToken(null);
       setUser(null);
     }

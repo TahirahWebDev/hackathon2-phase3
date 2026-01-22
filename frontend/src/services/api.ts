@@ -52,6 +52,9 @@ class ApiService {
       (error) => {
         if (error.response?.status === 401) {
           this.clearToken();
+          // Also clear from localStorage to prevent auto-login with invalid token
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
         }
         return Promise.reject(error);
       }
